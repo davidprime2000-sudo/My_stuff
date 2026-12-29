@@ -1,6 +1,6 @@
 # My_stuff
 ## DSP_Procesado_de_señal
-### P6
+### Diseño de filtros FIR Y IRR
 ```matlab
 %P1
 %Ventanas
