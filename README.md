@@ -171,7 +171,7 @@ ylabel('Fase (rad)')
 %Multiplicadores = 36
 %Registros = 36
 ```
-### P7
+### Diseño de transmisor y receptor
 ```matlab
 fbit=50e3; % Velocidad de la tx/rx 50kbps
 Tbit=1/fbit;
