@@ -1,4 +1,173 @@
 # My_stuff
+## DSP_Procesado_de_señal
+%P1
+%Ventanas
+% Rectangular, Triangular, Hanning, Hamming, Blackman
+
+%P2
+%Calcula ancho de banda
+fstop = 3.5e3;
+fpass = 3e3;
+fs = 8e3;
+Apass = 0.1;
+Astop = 40;
+fc= 1/2*(fstop + fpass);
+
+delta_pass = ((10^(Apass/20))-1)/((10^(Apass/20))+ 1);
+delta_stop = 10^(-Astop/20);
+
+dif_frec = fstop - fpass;
+dif_frec_norm = dif_frec/fs;
+
+%P3
+%Estime el orden del filtro L para las diferentes ventanas y elija la
+%requiera menor orden
+
+%Hanning 4/L 3.11/L 44dB
+L_hanning = 3.11/dif_frec_norm; %MENOR ORDEN HANNING
+
+%Hamming 4/L 3.32/L 53dB
+L_hamming = 3.32/dif_frec_norm;
+
+%Blackman 6/L 5.56/L 74dB
+L_blackman = 5.56/dif_frec_norm;
+
+%%
+%P4
+%obtiene la respuesta en frecuencia
+[Hham,w]=freqz(Num_Han,1);
+%dibuja módulo y fase de la respuesta en frecuencia
+figure
+plot(w/2/pi*8000,20*log10(abs(Hham )))
+xlabel('Frecuencia (Hz)')
+ylabel('Módulo (dB)')
+grid
+figure
+plot(w/2/pi*8000,unwrap(angle(Hham)))
+xlabel('Frecuencia (Hz)')
+ylabel('Fase (rad)')
+grid
+%%
+%P5 
+%Kaiser
+%0rden 42 Coeficientes 43
+%obtiene la respuesta en frecuencia
+[Hham,w]=freqz(Num_Kaiser,1);
+%dibuja módulo y fase de la respuesta en frecuencia
+figure
+plot(w/2/pi*8000,20*log10(abs(Hham )))
+xlabel('Frecuencia (Hz)')
+ylabel('Módulo (dB)')
+grid
+
+figure
+plot(w/2/pi*8000,unwrap(angle(Hham)))
+xlabel('Frecuencia (Hz)')
+ylabel('Fase (rad)')
+grid
+%%
+%P6
+
+
+frecs = [0 3200 3300 4000]/(fs/2);
+m = [1 1 0 0];
+
+b = fir2(55,frecs,m);
+[Hb,w]=freqz(b,1);
+figure
+plot(w/2/pi*8000,20*log10(abs(Hb)))
+xlabel('Frecuencia (Hz)')
+ylabel('Módulo (dB)')
+grid
+
+figure
+plot(w/2/pi*8000,unwrap(angle(Hb)))
+xlabel('Frecuencia (Hz)')
+ylabel('Fase (rad)')
+grid
+
+%%
+%P7
+%Algoritmo Parks-McClellan
+%
+%obtiene la respuesta en frecuencia Coeficientes 36
+[HEq,w]=freqz(Num_Equiripple,1);
+%dibuja módulo y fase de la respuesta en frecuencia
+figure
+plot(w/2/pi*8000,20*log10(abs(HEq)))
+xlabel('Frecuencia (Hz)')
+ylabel('Módulo (dB)')
+grid
+figure
+plot(w/2/pi*8000,unwrap(angle(HEq)))
+xlabel('Frecuencia (Hz)')
+ylabel('Fase (rad)')
+grid
+
+%%
+%P8
+figure
+plot(w/2/pi*8000,20*log10(abs([Hham Hb HEq])));
+legend('hanning','kaiser','Parks-MClellan')
+xlabel('Frecuencia (Hz)')
+ylabel('Módulo (dB)')
+grid
+
+%P9
+% Ventana fija 52 coeficientes
+% Ventana kaiser 43 coeficientes
+% Respuesta en frecuencia arbitraria 56 coeficientes
+% Parks-McClellan - Equiripple 36 coeficientes
+%
+% El mejor para nosotros es Kaiser
+
+%%
+%P10
+% buscar el valor máximo de los coeficientes para ver el número de bits
+%enteros que necesitamos, en este caso un bit entero que será además
+%el bit de signo. Tendremos que variar el número de bits
+%fraccionarios hasta obtener la respuesta en frecuencia deseada
+
+Coef_max=max(abs(Num_Equiripple));
+
+% cuantificar los coeficientes en punto fijo.
+q1=quantizer('fixed','round','saturate',[5 4]);
+q2=quantizer('fixed','round','saturate',[6 5]);
+q3=quantizer('fixed','round','saturate',[7 6]);
+q4=quantizer('fixed','round','saturate',[8 7]);
+q5=quantizer('fixed','round','saturate',[9 8]);
+Num_q1=quantize(q1,Num_Equiripple);
+Num_q2=quantize(q2,Num_Equiripple);
+Num_q3=quantize(q3,Num_Equiripple);
+Num_q4=quantize(q4,Num_Equiripple);
+Num_q5=quantize(q5,Num_Equiripple);
+[HNum,w]=freqz(Num_Equiripple,1);
+[Hq1,w]=freqz(Num_q1,1);
+[Hq2,w]=freqz(Num_q2,1);
+[Hq3,w]=freqz(Num_q3,1);
+[Hq4,w]=freqz(Num_q4,1);
+[Hq5,w]=freqz(Num_q5,1);
+
+figure
+plot(w/2/pi*8000,20*log10(abs([HNum Hq1 Hq2 Hq3 Hq4 Hq5])))
+legend('precisión infinita','5 bits','6 bits','7 bits','8 bits','9 bits')
+xlabel('Frecuencia (Hz)')
+ylabel('Módulo (dB)')
+
+figure
+plot(w/2/pi*8000,unwrap(angle([HNum Hq1 Hq2 Hq3 Hq4 Hq5])))
+legend('precisión infinita','5 bits','6 bits','7 bits','8 bits','9bits')
+xlabel('Frecuencia (Hz)')
+ylabel('Fase (rad)')
+
+%%
+%P12
+%Estime los recursos  que se necesitan para su implementación directa:
+%numero de sumadores, numero de productos y numero de registros
+
+%Sumadores = 36 -1 = 35
+%Multiplicadores = 36
+%Registros = 36
 ## Arduino_robot
 ```cpp
 #include <Arduino.h>
