@@ -169,6 +169,7 @@ ylabel('Fase (rad)')
 %Sumadores = 36 -1 = 35
 %Multiplicadores = 36
 %Registros = 36
+```
 ## Arduino_robot
 ```cpp
 #include <Arduino.h>
