@@ -1,5 +1,6 @@
 # My_stuff
 ## DSP_Procesado_de_señal
+### P6
 ```matlab
 %P1
 %Ventanas
@@ -169,6 +170,327 @@ ylabel('Fase (rad)')
 %Sumadores = 36 -1 = 35
 %Multiplicadores = 36
 %Registros = 36
+```
+### P7
+```matlab
+fbit=50e3; % Velocidad de la tx/rx 50kbps
+Tbit=1/fbit;
+fsim=fbit/2;
+Tsim=1/fsim;
+fc=1e6; % Portadora
+fs=2.5e6; % Tasa de muestra del modulador
+Ts=1/fs;
+L=fs/fsim; % Factor de interpolacion
+rxfase=0;
+offset=0;
+
+%P21
+%En primer lugar, comenzamos con fs = 2.5 MHz. T
+% Tras el filtro RRC tenemos 2xfs, después del mediabanda 4xfs y
+% por último, tras el CIC, tenemos 100xfs.
+
+%% P22 RCC
+hcos = rcosdesign(0.35,3*2,2);
+
+%P23
+N = length(se_re_i);
+
+figure
+plot((0:N-1)*(fs/N),abs(fft(se_re_i)));
+frecuencias = (0:N-1)*(fs/N);
+
+fft_magnitud = abs(fft(se_re_i));      % Magnitud normalizada
+
+% Tomar sólo la mitad positiva del espectro
+half_idx = ceil(N / 2);                   % Índice para la mitad
+frecuencias_positive = frecuencias(1:half_idx);
+fft_magnitud_positive = fft_magnitud(1:half_idx);
+
+% Determinación del ancho de banda (-3 dB)
+threshold = max(fft_magnitud_positive) / sqrt(2);  % Umbral de -3 dB
+valid_indices = find(fft_magnitud_positive > threshold);
+bandwidth_max = frecuencias_positive(max(valid_indices)) - frecuencias_positive(min(valid_indices));
+
+%El ancho de banda máximo es 1.2445e6
+
+%% P24 
+N_rrci = length(rrc_i);
+
+figure
+plot((0:N_rrci-1)*(fs/N),abs(fft(rrc_i)));
+
+fft_magnitud = abs(fft(rrc_i));      % Magnitud normalizada
+
+% Tomar sólo la mitad positiva del espectro
+half_idx = ceil(N / 2);                   % Índice para la mitad
+frecuencias_positive = frecuencias(1:half_idx);
+fft_magnitud_positive = fft_magnitud(1:half_idx);
+
+% Determinación del ancho de banda (-3 dB)
+%threshold = max(fft_magnitud_positive) / sqrt(2); 
+threshold = 0;
+valid_indices = find(fft_magnitud_positive > threshold);
+bandwidth_max = frecuencias_positive(max(valid_indices)) - frecuencias_positive(min(valid_indices));
+%..........
+%........
+%El ancho de banda es 2.5e6
+
+%% P25
+
+figure
+t = (0:N_rrci-1) / fs;
+plot(t,rrc_i)
+xlabel('Tiempo (s)');
+ylabel('Amplitud');
+title('Representación de rrc_i en el dominio del tiempo');
+grid on;
+%..........
+%........
+%..............
+
+%%P26
+%Un filtro RRC se implementa polifásicamente dividiendo sus coeficientes según
+% el factor de interpolación. En este caso, el factor de interpolación 𝐿
+% L=2. Esto permite dividir los coeficientes del filtro en dos fases.
+%Al tener 13 coeficientes el filtro, cada fase maneja 7.
+%
+% Multiplicadores = 7*2 = 14
+% Sumas = 6 * 2 = 12
+% Retardos = 6 * 2 = 12
+
+%Si tenemos en cuenta la fase imaginaria, el coste sería doble.
+
+
+
+%% P27
+%FILTRO MB
+
+BW = (1+0.35)/8;
+fpass = BW*100e3;
+%fstop = 33.417 Hz
+%lambda_pass = 0,001398
+%lambda_stop = 0,003162
+%h_mb de orden 19 coeficientes
+
+%%P28
+figure,
+plot((0:length(h_mb)-1)*(fs/N),abs(fft(h_mb)))
+xlabel('Frecuencia (f)');
+ylabel('Amplitud');
+grid on;
+
+% Representación de la respuesta al impulso
+figure;
+stem(0:length(h_mb)-1, h_mb, 'filled');   
+xlabel('Índice de muestra');
+ylabel('Amplitud');
+title('Respuesta al impulso del filtro media banda');
+grid on;
+%% P29
+
+g_mb = 4;
+
+%P30
+
+rrc_i_upsampled = upsample(rrc_i,2);
+figure,
+plot((0:length(rrc_i_upsampled)-1)*(fs/length(mb_i)),abs(fft(rrc_i_upsampled)))
+xlabel('Frecuencia (f)');
+ylabel('Amplitud');
+grid on;
+
+
+figure,
+plot((0:length(mb_i)-1)*(fs/length(mb_i)),abs(fft(mb_i)))
+xlabel('Frecuencia (f)');
+ylabel('Amplitud');
+grid on;
+
+fft_magnitud = abs(fft(mb_i));      % Magnitud normalizada
+frecuencias = (0:length(mb_i)-1)*(fs/length(mb_i));
+% Tomar sólo la mitad positiva del espectro
+half_idx = ceil(length(mb_i) / 2);                   % Índice para la mitad
+frecuencias_positive = frecuencias(1:half_idx);
+fft_magnitud_positive = fft_magnitud(1:half_idx);
+
+% Determinación del ancho de banda (-3 dB)
+%threshold = max(fft_magnitud_positive) / sqrt(2); 
+threshold = 0;
+valid_indices = find(fft_magnitud_positive > threshold);
+bandwidth_max_mb = frecuencias_positive(max(valid_indices)) - frecuencias_positive(min(valid_indices));
+
+%% P31
+
+N = length(mb_i);
+figure,
+t = (0:N-1) / fs;
+plot(t,mb_i)
+xlabel('Tiempo (s)');
+ylabel('Amplitud');
+title('Representación de mb_i en el dominio del tiempo');
+
+%P32
+%.........
+%..............
+%..........
+%............
+
+%% FILTRO CIC
+
+%P33
+g_cici = 1/25;
+
+%P34
+figure,
+plot((0:length(response_CIC)-1)*(fs/length(response_CIC)),abs(fft(response_CIC)))
+xlabel('Frecuencia (f)');
+ylabel('Amplitud');
+grid on;
+
+%% P35
+figure,
+plot((0:length(cic_i)-1)*(fs/length(cic_i)),abs(fft(cic_i)))
+xlabel('Frecuencia (f)');
+ylabel('Amplitud');
+grid on;
+
+fft_magnitud = abs(fft(cic_i));      % Magnitud normalizada
+frecuencias = (0:length(cic_i)-1)*(fs/length(cic_i));
+% Tomar sólo la mitad positiva del espectro
+half_idx = ceil(length(cic_i) / 2);                   % Índice para la mitad
+frecuencias_positive = frecuencias(1:half_idx);
+fft_magnitud_positive = fft_magnitud(1:half_idx);
+
+% Determinación del ancho de banda (-3 dB)
+%threshold = max(fft_magnitud_positive) / sqrt(2); 
+threshold = 0;
+valid_indices = find(fft_magnitud_positive > threshold);
+bandwidth_max_cic = frecuencias_positive(max(valid_indices)) - frecuencias_positive(min(valid_indices));
+
+%El ancho de banda es 1.2500e+6
+%P36
+N = length(cic_i);
+figure,
+t = (0:N-1) / fs;
+plot(t,cic_i)
+xlabel('Tiempo (s)');
+ylabel('Amplitud');
+title('Representación de mb_i en el dominio del tiempo');
+
+%P37
+%............
+%.............
+%.........
+
+%% P38
+figure,
+plot((0:length(squeeze(senyal_trx))-1)*(fs/length(squeeze(senyal_trx))),abs(fft(squeeze(senyal_trx))))
+xlabel('Frecuencia (f)');
+ylabel('Amplitud');
+grid on;
+
+%P39
+
+figure,
+t = (0:length(squeeze(senyal_trx))-1) / fs;
+plot(t,(squeeze(senyal_trx)))
+xlabel('Tiempo (s)');
+ylabel('Amplitud');
+title('Representación de senyal_trx en el dominio del tiempo');
+
+
+%P40
+
+
+%% RECEPTOR
+%
+
+%CIC_DIEZMADOR
+
+%P41
+%................
+%........
+%....
+
+%P42
+g_cicd = 1/(25^2);
+
+%P43
+figure,
+plot((0:length(squeeze(cic_d.signals.values))-1)*(fs/length(squeeze(cic_d.signals.values))),abs(fft(squeeze(cic_d.signals.values))))
+xlabel('Frecuencia (f)');
+ylabel('Amplitud');
+grid on;
+
+fft_magnitud = abs(fft(squeeze(cic_d.signals.values)));      % Magnitud normalizada
+frecuencias = (0:length(squeeze(cic_d.signals.values))-1)*(fs/length(squeeze(cic_d.signals.values)));
+% Tomar sólo la mitad positiva del espectro
+half_idx = ceil(length(squeeze(cic_d.signals.values)) / 2);                   % Índice para la mitad
+frecuencias_positive = frecuencias(1:half_idx);
+fft_magnitud_positive = fft_magnitud(1:half_idx);
+
+% Determinación del ancho de banda (-3 dB)
+%threshold = max(fft_magnitud_positive) / sqrt(2); 
+threshold = 0;
+valid_indices = find(fft_magnitud_positive > threshold);
+bandwidth_max_cicd = frecuencias_positive(max(valid_indices)) - frecuencias_positive(min(valid_indices));
+%% P44
+
+N = length(squeeze(cic_d.signals.values));
+figure,
+t = (0:N-1) / fs;
+plot(t,squeeze(cic_d.signals.values))
+xlabel('Tiempo (s)');
+ylabel('Amplitud');
+title('Representación de cic_d en el dominio del tiempo');
+
+%% FILTRO MEDIA BANDA EN EL RECEPTOR
+
+%Mismos coeficientes que en el transmisor
+
+%P45
+figure,
+plot((0:length(squeeze(mb_d.signals.values))-1)*(fs/length(squeeze(mb_d.signals.values))),abs(fft(squeeze(mb_d.signals.values))))
+xlabel('Frecuencia (f)');
+ylabel('Amplitud');
+grid on;
+
+%P46
+N = length(squeeze(mb_d.signals.values));
+figure,
+t = (0:N-1) / fs;
+plot(t,squeeze(mb_d.signals.values))
+xlabel('Tiempo (s)');
+ylabel('Amplitud');
+title('Representación de mb_d en el dominio del tiempo');
+
+%% FILTRO RRC
+
+%Mismo valor que en el transmisor
+
+%P47
+figure,
+plot((0:length(squeeze(rrc_d.signals.values))-1)*(fs/length(squeeze(rrc_d.signals.values))),abs(fft(squeeze(rrc_d.signals.values))))
+xlabel('Frecuencia (f)');
+ylabel('Amplitud');
+grid on;
+
+%P48
+N = length(squeeze(rrc_d.signals.values));
+figure,
+t = (0:N-1) / fs;
+plot(t,squeeze(rrc_d.signals.values))
+xlabel('Tiempo (s)');
+ylabel('Amplitud');
+title('Representación de rrc_d en el dominio del tiempo');
+
+%% SISTEMA COMPLETO
+
+%P49
+
+%Conectar el transmisor al receptor y visualizar el diagrama de scattering.
+%% CONCLUSIONES
+%P50
 ```
 ## Arduino_robot
 ```cpp
