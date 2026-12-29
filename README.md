@@ -1,5 +1,6 @@
 # My_stuff
 ## DSP_Procesado_de_señal
+```matlab
 %P1
 %Ventanas
 % Rectangular, Triangular, Hanning, Hamming, Blackman
